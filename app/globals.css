@@ -1,0 +1,83 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --color-red-team: var(--red-team);
+  --color-red-team-soft: var(--red-team-soft);
+  --color-blue-team: var(--blue-team);
+  --color-blue-team-soft: var(--blue-team-soft);
+  --color-amber: var(--amber);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+}
+
+/*
+ * Color Wars theme: the tournament dashboard's dark arena.
+ *   Red team #ff3d4d   Blue team #3b82ff   Bombs and highlights #ffb020
+ * The app is always dark, like the dashboard it borrows from.
+ */
+:root {
+  --background: #07090f;
+  --foreground: #eef2f8;
+  --card: #0f1520;
+  --card-foreground: #eef2f8;
+  --popover: #0f1520;
+  --popover-foreground: #eef2f8;
+  --primary: #eef2f8;
+  --primary-foreground: #07090f;
+  --secondary: #141c2a;
+  --secondary-foreground: #eef2f8;
+  --muted: #141c2a;
+  --muted-foreground: #8d99ae;
+  --accent: #1f2a3c;
+  --accent-foreground: #eef2f8;
+  --destructive: #ff5a4e;
+  --border: #1f2a3c;
+  --input: #2b384e;
+  --ring: #79a9ff;
+  --radius: 0.625rem;
+  --red-team: #ff3d4d;
+  --red-team-soft: #ff7380;
+  --blue-team: #3b82ff;
+  --blue-team-soft: #79a9ff;
+  --amber: #ffb020;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-family:
+      ui-sans-serif,
+      system-ui,
+      -apple-system,
+      "Segoe UI",
+      Roboto,
+      sans-serif;
+  }
+}

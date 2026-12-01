@@ -1,0 +1,626 @@
+{
+  "games": [
+    {
+      "id": "r01-s01",
+      "red": "Bot 4",
+      "blue": "Bot 1",
+      "winner": "red",
+      "reason": "territory",
+      "territory": {
+        "red": 131,
+        "blue": 95
+      },
+      "turns": 1160
+    },
+    {
+      "id": "r01-s02",
+      "red": "Bot 7",
+      "blue": "Bot 4",
+      "winner": "blue",
+      "reason": "territory",
+      "territory": {
+        "red": 5,
+        "blue": 75
+      },
+      "turns": 1160
+    },
+    {
+      "id": "r01-s04",
+      "red": "Bot 6",
+      "blue": "Bot 2",
+      "winner": "blue",
+      "reason": "territory",
+      "territory": {
+        "red": 29,
+        "blue": 30
+      },
+      "turns": 1160
+    },
+    {
+      "id": "r01-s05",
+      "red": "Bot 4",
+      "blue": "Bot 2",
+      "winner": "red",
+      "reason": "territory",
+      "territory": {
+        "red": 41,
+        "blue": 27
+      },
+      "turns": 1160
+    },
+    {
+      "id": "r01-s06",
+      "red": "Bot 9",
+      "blue": "Bot 5",
+      "winner": "blue",
+      "reason": "territory",
+      "territory": {
+        "red": 68,
+        "blue": 83
+      },
+      "turns": 1160
+    },
+    {
+      "id": "r01-s110",
+      "red": "Bot 7",
+      "blue": "Bot 9",
+      "winner": "blue",
+      "reason": "territory",
+      "territory": {
+        "red": 29,
+        "blue": 36
+      },
+      "turns": 1170
+    },
+    {
+      "id": "r01-s112",
+      "red": "Bot 5",
+      "blue": "Bot 1",
+      "winner": "red",
+      "reason": "territory",
+      "territory": {
+        "red": 225,
+        "blue": 199
+      },
+      "turns": 1170
+    },
+    {
+      "id": "r01-s113",
+      "red": "Bot 9",
+      "blue": "Bot 3",
+      "winner": "blue",
+      "reason": "territory",
+      "territory": {
+        "red": 3,
+        "blue": 317
+      },
+      "turns": 478
+    },
+    {
+      "id": "r01-s116",
+      "red": "Bot 8",
+      "blue": "Bot 7",
+      "winner": "red",
+      "reason": "territory",
+      "territory": {
+        "red": 77,
+        "blue": 64
+      },
+      "turns": 1171
+    },
+    {
+      "id": "r01-s118",
+      "red": "Bot 6",
+      "blue": "Bot 7",
+      "winner": "blue",
+      "reason": "territory",
+      "territory": {
+        "red": 25,
+        "blue": 38
+      },
+      "turns": 1171
+    },
+    {
+      "id": "r01-s12",
+      "red": "Bot 2",
+      "blue": "Bot 9",
+      "winner": "blue",
+      "reason": "territory",
+      "territory": {
+        "red": 20,
+        "blue": 39
+      },
+      "turns": 1161
+    },
+    {
+      "id": "r01-s14",
+      "red": "Bot 3",
+      "blue": "Bot 4",
+      "winner": "red",
+      "reason": "territory",
+      "territory": {
+        "red": 194,
+        "blue": 75
+      },
+      "turns": 1161
+    },
+    {
+      "id": "r01-s23",
+      "red": "Bot 3",
+      "blue": "Bot 8",
+      "winner": "red",
+      "reason": "territory",
+      "territory": {
+        "red": 298,
+        "blue": 117
+      },
+      "turns": 1162
+    },
+    {
+      "id": "r01-s26",
+      "red": "Bot 8",
+      "blue": "Bot 10",
+      "winner": "red",
+      "reason": "territory",
+      "territory": {
+        "red": 187,
+        "blue": 184
+      },
+      "turns": 1163
+    },
+    {
+      "id": "r01-s32",
+      "red": "Bot 8",
+      "blue": "Bot 2",
+      "winner": "red",
+      "reason": "territory",
+      "territory": {
+        "red": 80,
+        "blue": 52
+      },
+      "turns": 738
+    },
+    {
+      "id": "r01-s34",
+      "red": "Bot 3",
+      "blue": "Bot 6",
+      "winner": "red",
+      "reason": "territory",
+      "territory": {
+        "red": 50,
+        "blue": 41
+      },
+      "turns": 1163
+    },
+    {
+      "id": "r01-s37",
+      "red": "Bot 1",
+      "blue": "Bot 7",
+      "winner": "red",
+      "reason": "territory",
+      "territory": {
+        "red": 48,
+        "blue": 46
+      },
+      "turns": 1164
+    },
+    {
+      "id": "r01-s38",
+      "red": "Bot 8",
+      "blue": "Bot 6",
+      "winner": "red",
+      "reason": "territory",
+      "territory": {
+        "red": 74,
+        "blue": 19
+      },
+      "turns": 1164
+    },
+    {
+      "id": "r01-s43",
+      "red": "Bot 3",
+      "blue": "Bot 10",
+      "winner": "red",
+      "reason": "territory",
+      "territory": {
+        "red": 108,
+        "blue": 95
+      },
+      "turns": 1164
+    },
+    {
+      "id": "r01-s45",
+      "red": "Bot 2",
+      "blue": "Bot 7",
+      "winner": "blue",
+      "reason": "territory",
+      "territory": {
+        "red": 25,
+        "blue": 38
+      },
+      "turns": 1165
+    },
+    {
+      "id": "r01-s47",
+      "red": "Bot 1",
+      "blue": "Bot 2",
+      "winner": "red",
+      "reason": "territory",
+      "territory": {
+        "red": 50,
+        "blue": 41
+      },
+      "turns": 1165
+    },
+    {
+      "id": "r01-s51",
+      "red": "Bot 9",
+      "blue": "Bot 1",
+      "winner": "red",
+      "reason": "territory",
+      "territory": {
+        "red": 67,
+        "blue": 58
+      },
+      "turns": 1165
+    },
+    {
+      "id": "r01-s52",
+      "red": "Bot 6",
+      "blue": "Bot 5",
+      "winner": "blue",
+      "reason": "territory",
+      "territory": {
+        "red": 53,
+        "blue": 88
+      },
+      "turns": 1165
+    },
+    {
+      "id": "r01-s59",
+      "red": "Bot 10",
+      "blue": "Bot 5",
+      "winner": "blue",
+      "reason": "territory",
+      "territory": {
+        "red": 172,
+        "blue": 405
+      },
+      "turns": 1166
+    },
+    {
+      "id": "r01-s61",
+      "red": "Bot 2",
+      "blue": "Bot 5",
+      "winner": "blue",
+      "reason": "territory",
+      "territory": {
+        "red": 54,
+        "blue": 87
+      },
+      "turns": 1166
+    },
+    {
+      "id": "r01-s63",
+      "red": "Bot 1",
+      "blue": "Bot 6",
+      "winner": "red",
+      "reason": "territory",
+      "territory": {
+        "red": 49,
+        "blue": 40
+      },
+      "turns": 1166
+    },
+    {
+      "id": "r01-s67",
+      "red": "Bot 6",
+      "blue": "Bot 9",
+      "winner": "blue",
+      "reason": "territory",
+      "territory": {
+        "red": 20,
+        "blue": 39
+      },
+      "turns": 1167
+    },
+    {
+      "id": "r01-s71",
+      "red": "Bot 5",
+      "blue": "Bot 3",
+      "winner": "red",
+      "reason": "territory",
+      "territory": {
+        "red": 280,
+        "blue": 259
+      },
+      "turns": 1167
+    },
+    {
+      "id": "r01-s73",
+      "red": "Bot 5",
+      "blue": "Bot 8",
+      "winner": "red",
+      "reason": "territory",
+      "territory": {
+        "red": 648,
+        "blue": 228
+      },
+      "turns": 1167
+    },
+    {
+      "id": "r01-s76",
+      "red": "Bot 3",
+      "blue": "Bot 1",
+      "winner": "blue",
+      "reason": "territory",
+      "territory": {
+        "red": 232,
+        "blue": 254
+      },
+      "turns": 1167
+    },
+    {
+      "id": "r01-s78",
+      "red": "Bot 1",
+      "blue": "Bot 8",
+      "winner": "blue",
+      "reason": "territory",
+      "territory": {
+        "red": 153,
+        "blue": 229
+      },
+      "turns": 1168
+    },
+    {
+      "id": "r01-s79",
+      "red": "Bot 6",
+      "blue": "Bot 10",
+      "winner": "blue",
+      "reason": "territory",
+      "territory": {
+        "red": 40,
+        "blue": 65
+      },
+      "turns": 1168
+    },
+    {
+      "id": "r01-s83",
+      "red": "Bot 7",
+      "blue": "Bot 5",
+      "winner": "blue",
+      "reason": "territory",
+      "territory": {
+        "red": 70,
+        "blue": 85
+      },
+      "turns": 1168
+    },
+    {
+      "id": "r01-s84",
+      "red": "Bot 10",
+      "blue": "Bot 2",
+      "winner": "red",
+      "reason": "territory",
+      "territory": {
+        "red": 85,
+        "blue": 37
+      },
+      "turns": 1168
+    },
+    {
+      "id": "r01-s85",
+      "red": "Bot 10",
+      "blue": "Bot 9",
+      "winner": "blue",
+      "reason": "territory",
+      "territory": {
+        "red": 35,
+        "blue": 38
+      },
+      "turns": 1168
+    },
+    {
+      "id": "r01-s87",
+      "red": "Bot 3",
+      "blue": "Bot 2",
+      "winner": "red",
+      "reason": "territory",
+      "territory": {
+        "red": 51,
+        "blue": 40
+      },
+      "turns": 1168
+    },
+    {
+      "id": "r01-s88",
+      "red": "Bot 7",
+      "blue": "Bot 3",
+      "winner": "blue",
+      "reason": "territory",
+      "territory": {
+        "red": 79,
+        "blue": 111
+      },
+      "turns": 140
+    },
+    {
+      "id": "r01-s90",
+      "red": "Bot 10",
+      "blue": "Bot 7",
+      "winner": "red",
+      "reason": "territory",
+      "territory": {
+        "red": 48,
+        "blue": 40
+      },
+      "turns": 1169
+    },
+    {
+      "id": "r01-s91",
+      "red": "Bot 4",
+      "blue": "Bot 10",
+      "winner": "red",
+      "reason": "territory",
+      "territory": {
+        "red": 145,
+        "blue": 100
+      },
+      "turns": 1169
+    },
+    {
+      "id": "r01-s92",
+      "red": "Bot 9",
+      "blue": "Bot 4",
+      "winner": "red",
+      "reason": "territory",
+      "territory": {
+        "red": 60,
+        "blue": 20
+      },
+      "turns": 1169
+    },
+    {
+      "id": "r01-s95",
+      "red": "Bot 4",
+      "blue": "Bot 8",
+      "winner": "red",
+      "reason": "territory",
+      "territory": {
+        "red": 122,
+        "blue": 103
+      },
+      "turns": 1169
+    },
+    {
+      "id": "r01-s96",
+      "red": "Bot 1",
+      "blue": "Bot 10",
+      "winner": "red",
+      "reason": "territory",
+      "territory": {
+        "red": 142,
+        "blue": 120
+      },
+      "turns": 1169
+    },
+    {
+      "id": "r01-s97",
+      "red": "Bot 8",
+      "blue": "Bot 9",
+      "winner": "red",
+      "reason": "territory",
+      "territory": {
+        "red": 73,
+        "blue": 20
+      },
+      "turns": 1169
+    },
+    {
+      "id": "r01-s98",
+      "red": "Bot 4",
+      "blue": "Bot 6",
+      "winner": "red",
+      "reason": "territory",
+      "territory": {
+        "red": 123,
+        "blue": 21
+      },
+      "turns": 1169
+    },
+    {
+      "id": "r01-s99",
+      "red": "Bot 5",
+      "blue": "Bot 4",
+      "winner": "blue",
+      "reason": "territory",
+      "territory": {
+        "red": 94,
+        "blue": 100
+      },
+      "turns": 1169
+    }
+  ],
+  "standings": [
+    {
+      "bot": "Bot 5",
+      "rank": 1,
+      "points": 24,
+      "w": 8,
+      "d": 0,
+      "l": 1
+    },
+    {
+      "bot": "Bot 3",
+      "rank": 2,
+      "points": 21,
+      "w": 7,
+      "d": 0,
+      "l": 2
+    },
+    {
+      "bot": "Bot 4",
+      "rank": 3,
+      "points": 21,
+      "w": 7,
+      "d": 0,
+      "l": 2
+    },
+    {
+      "bot": "Bot 8",
+      "rank": 4,
+      "points": 18,
+      "w": 6,
+      "d": 0,
+      "l": 3
+    },
+    {
+      "bot": "Bot 9",
+      "rank": 5,
+      "points": 18,
+      "w": 6,
+      "d": 0,
+      "l": 3
+    },
+    {
+      "bot": "Bot 1",
+      "rank": 6,
+      "points": 15,
+      "w": 5,
+      "d": 0,
+      "l": 4
+    },
+    {
+      "bot": "Bot 10",
+      "rank": 7,
+      "points": 9,
+      "w": 3,
+      "d": 0,
+      "l": 6
+    },
+    {
+      "bot": "Bot 7",
+      "rank": 8,
+      "points": 6,
+      "w": 2,
+      "d": 0,
+      "l": 7
+    },
+    {
+      "bot": "Bot 2",
+      "rank": 9,
+      "points": 3,
+      "w": 1,
+      "d": 0,
+      "l": 8
+    },
+    {
+      "bot": "Bot 6",
+      "rank": 10,
+      "points": 0,
+      "w": 0,
+      "d": 0,
+      "l": 9
+    }
+  ]
+}
