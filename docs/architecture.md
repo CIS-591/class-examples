@@ -21,7 +21,6 @@ flowchart LR
   LC -->|24 kHz audio| AU[AudioContext player]
   LC -->|transcript| CAP[Captions]
   LIVE -.->|usage per line| LC
-  LC -->|cost per line| CM[Cost meter]
   LC -->|line report| RU[recordUsage: Server Action]
   RU --> LOG["[ai_calls] log"]
   RU --> TL[traceLine: student, Step 4]
@@ -34,7 +33,7 @@ flowchart LR
 - Each time the commentator's answer has arrived, the app sums up what happened since the last update. It sends ONE update, just before the current line ends. So the commentator talks without stopping, and is never interrupted.
 - Every summary reads only turns 0 to now, so nothing is spoiled.
 - After the final, the commentator gives a short wrap-up and signs off.
-- After each line, the Live API sends its usage. The cost meter shows the cost. `recordUsage()` logs it and sends it to Langfuse.
+- After each line, the Live API sends its usage. `recordUsage()` logs it with its cost and, after the reply, sends it to Langfuse. The page shows no cost: the watch page is for viewers. The cost is seen only in Langfuse and in the `[ai_calls]` log.
 
 ## Economics data flow
 
@@ -42,7 +41,6 @@ flowchart LR
 flowchart LR
   U[usageMetadata: tokens in and out, text and audio] --> Q[LiveCommentator: match to the oldest line on air]
   A[audio pieces: first-audio time, seconds] --> Q
-  Q -->|liveCostUsd| CM[Cost meter: so far, per line, per broadcast, per viewer-hour]
   Q -->|LineReport| RU[recordUsage on the server]
   RU -->|liveTokens, liveCost, voice, persona name| TL[traceLine]
   TL -->|trace id = session id = broadcastId| LF[(Langfuse)]
@@ -52,8 +50,8 @@ flowchart LR
 - Usage comes once per line, with Google's "turn complete". That is a few seconds after the audio, so the next line is often on air already. The commentator keeps a queue of lines on air and gives each usage to the oldest one.
 - Latency is the time from the update to the first audio piece. Audio seconds come from the PCM bytes (24 kHz, 16-bit: 48,000 bytes a second).
 - Prices are in `lib/ai/pricing.ts`. Thinking tokens are priced as output text: an estimate, because Google does not say more.
-- The cost meter projects from the pace so far: cost / seconds since the first update, times 120 (a broadcast) or 3,600 (a viewer-hour).
-- Langfuse is optional. Without the keys, `langfuse()` returns `null` and `recordUsage()` only logs.
+- Each line keeps its own number (`line`: 1 for the pre-game show, then 2, 3, ...), so the generations in Langfuse match the transcript in order.
+- Langfuse is optional. Without the keys, `instrumentation.ts` starts nothing, `traceLine()` sends nothing and `recordUsage()` only logs.
 
 ## Frontend and backend
 
@@ -64,12 +62,11 @@ flowchart LR
 | Live summaries | Browser | `lib/cast/events.ts` | `summarizeSince()`: gains, lead changes, the biggest swing, a comeback, flips, bombs and the energy since the last update, and `showScore`. `stateAt()`: the score, stakes and running stats (lead changes, longest lead, biggest swing, stalled side, momentum, % painted). `pregameUpdate()`, `postgameUpdate()`. `momentIndexes()`: where the player slows down. Reads only turns 0 to now |
 | Updates | Browser | `lib/cast/describe.ts` | `describeUpdate()`: the energy tag and one varied plain-English update (student, Step 2) |
 | Persona and voice | Server | `lib/cast/persona.ts` | `COMMENTATOR_PERSONA` and `VOICE` (student, Step 3) |
-| Line usage | Server (Server Action) | `lib/live/usage.ts` | `recordUsage()`: logs each line's usage and cost, calls `traceLine()`, flushes Langfuse. Tracing errors only print a warning |
+| Line usage | Server (Server Action) | `lib/live/usage.ts` | `recordUsage()`: logs each line's usage and returns its cost. After the reply (`after()`), it calls `traceLine()` and flushes Langfuse, so the browser never waits. Tracing errors only print a warning |
 | Line report | Both | `lib/live/report.ts` | `LineReport` (from the browser) and `TracedLine` (plus model, voice, persona name, tokens, cost). `audioSeconds()`, `personaName()` |
-| Langfuse trace | Server | `lib/cast/trace.ts` | `traceLine()`: one trace per broadcast, one `commentary-line` generation per line (student, Step 4) |
-| Langfuse client | Server | `lib/ai/langfuse.ts` | `langfuse()`: the client, or `null` without `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY`. `flushLangfuse()` |
+| Langfuse trace | Server | `lib/cast/trace.ts` | `traceLine()`: one trace per broadcast (`traceParent()`, `propagateAttributes` with the session id), one `commentary-line` generation per line (`startObservation`) (student, Step 4) |
+| Langfuse setup | Server | `lib/ai/langfuse.ts`, `instrumentation.ts` | Langfuse SDK v4+ over OpenTelemetry, as in Module 5. `instrumentation.ts` calls `startLangfuse()` (a `LangfuseSpanProcessor`) only with `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY`. `isLangfuseConfigured()`, `traceParent()`, `flushLangfuse()` |
 | Prices | Both | `lib/ai/pricing.ts` | `LIVE_PRICING` for `gemini-3.8-live`. `liveTokens()` and `liveCost()` split a line's usage and cost by text and audio |
-| Cost meter | Browser | `components/cost-meter.tsx` | Cost so far, per line, projected per 2-minute broadcast and per viewer-hour |
 | Live token | Server (Server Action) | `lib/live/token.ts` | `startLive()`: a one-use token, locked to the model, persona and voice |
 | Live settings | Both | `lib/live/config.ts` | `VOICES`, the fixed rules for every commentator (energy tags, pre-game, variety, no spoilers), `LEAD_MS`, `START_DELAY_MS` |
 | Live session | Browser | `lib/live/session.ts` | Opens the Gemini Live session with the token. Sends updates. Hands back audio, transcript and "turn complete" |
@@ -101,7 +98,7 @@ flowchart LR
 | Session limits | One session per page view. It lasts at most 30 minutes (token) | A long session may be closed by Google. The page says so: reload |
 | Rate limits | One token per page view | A free key allows only a few sessions and calls each minute. On a 429, the page says so. Wait a minute and reload |
 | Fallback | If the session does not start, the updates show as captions every 4 seconds, with no voice | No voice until a reload |
-| Cost | Each line's usage is logged with its cost (`[ai_calls]`, feature `live`), shown on the cost meter and traced in Langfuse | Free on a free key. Each viewer has their own session, so cost grows with viewers. Input audio grows during a session, because the model hears its own past answers again. A projection from 2 minutes can be too low for an hour |
+| Cost | Each line's usage is logged with its cost (`[ai_calls]`, feature `live`), and traced in Langfuse. Not shown on the page | Free on a free key. Each viewer has their own session, so cost grows with viewers. Input audio grows during a session, because the model hears its own past answers again. A projection from 2 minutes can be too low for an hour |
 | Tracing | Langfuse only, as in Module 5. One trace per broadcast (its id is also the session id), one `commentary-line` generation per line, with our own cost | Langfuse does not know this model's price, so we send `costDetails`. Without keys nothing is sent. A send that fails only prints `[langfuse]` |
 | Line matching | Usage comes with "turn complete", after the next update may have gone. A queue gives each usage to the oldest line on air | If Google skips a usage, later lines shift by one. The total cost stays right |
 

@@ -224,11 +224,10 @@ describe("LiveCommentator", () => {
     expect(screen.getByTestId("caption")).toHaveTextContent("EXCITED 0->12");
   });
 
-  it("reports each line's usage to recordUsage, matched to the line it is for, and shows it on the cost meter", async () => {
+  it("reports each line's usage to recordUsage, matched to the line it is for, and shows no cost on the page", async () => {
     const { show } = setup();
     show({ playing: true });
     await waitFor(() => expect(sent).toHaveLength(1));
-    expect(screen.getByTestId("cost-total")).toHaveTextContent("$0.0000");
     // 0.1 seconds of 24 kHz 16-bit audio is 4,800 bytes: 6,400 base64 characters.
     act(() => {
       live.onAudio("A".repeat(6400));
@@ -262,9 +261,9 @@ describe("LiveCommentator", () => {
     expect(report.audioSeconds).toBeCloseTo(0.1, 6);
     expect(report.latencyMs).toBeGreaterThanOrEqual(0);
     expect(report.firstAudioAt).toBeTruthy();
-    // 400 x $0.75/M + 200 x $3/M + 200 x $12/M = $0.0033
-    expect(screen.getByTestId("cost-total")).toHaveTextContent("$0.0033");
-    expect(screen.getByTestId("cost-line")).toHaveTextContent("$0.0033");
+    // The cost is for Langfuse only: viewers see no cost meter.
+    expect(screen.queryByTestId("cost-meter")).toBeNull();
+    expect(screen.queryByText(/\$\d/)).toBeNull();
 
     act(() => live.onUsage!(usage));
     expect(recordUsage.mock.calls[1][0]).toMatchObject({
@@ -273,6 +272,5 @@ describe("LiveCommentator", () => {
       latencyMs: null,
       broadcastId: report.broadcastId,
     });
-    expect(screen.getByTestId("cost-total")).toHaveTextContent("$0.0066");
   });
 });

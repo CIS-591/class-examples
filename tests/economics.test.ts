@@ -1,9 +1,12 @@
 // @vitest-environment node
-// The economics plumbing: live prices, the cost meter's numbers, and
+// The economics plumbing: live prices, the persona's name, and
 // recordUsage() without Langfuse keys. No network.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { meterNumbers, usd } from "@/components/cost-meter";
-import { isLangfuseConfigured, langfuse } from "@/lib/ai/langfuse";
+import {
+  isLangfuseConfigured,
+  langfuseBaseUrl,
+  traceParent,
+} from "@/lib/ai/langfuse";
 import { liveCost, liveTokens } from "@/lib/ai/pricing";
 import { audioSeconds, personaName } from "@/lib/live/report";
 import { recordUsage } from "@/lib/live/usage";
@@ -44,22 +47,6 @@ describe("live economics", () => {
     expect(liveCost({}).total).toBe(0);
   });
 
-  it("projects the cost per broadcast and per viewer-hour from the pace so far", () => {
-    expect(meterNumbers([])).toMatchObject({ total: 0, perLine: null });
-    const n = meterNumbers([
-      { line: 1, costUsd: 0.004, sentAt: 0, endedAt: 7000 },
-      { line: 2, costUsd: 0.006, sentAt: 7000, endedAt: 12_000 },
-    ]);
-    expect(n.total).toBeCloseTo(0.01, 9);
-    expect(n.perLine).toBeCloseTo(0.005, 9);
-    expect(n.perBroadcast).toBeCloseTo(0.1, 9); // $0.01 in 12 s, times 120 s
-    expect(n.perHour).toBeCloseTo(3, 9);
-    expect(usd(0.0033)).toBe("$0.0033");
-    expect(usd(0.1)).toBe("$0.100");
-    expect(usd(3)).toBe("$3.00");
-    expect(usd(null)).toBe("–");
-  });
-
   it("reads the persona's name and the audio length", () => {
     expect(personaName("You are Dash, a breathless caller.")).toBe("Dash");
     expect(personaName("You are Max Volume, a host.")).toBe("Max Volume");
@@ -71,7 +58,6 @@ describe("live economics", () => {
     vi.stubEnv("LANGFUSE_PUBLIC_KEY", "");
     vi.stubEnv("LANGFUSE_SECRET_KEY", "");
     expect(isLangfuseConfigured()).toBe(false);
-    expect(langfuse()).toBeNull();
     const info = vi.spyOn(console, "info").mockImplementation(() => {});
     const fetch = vi.spyOn(globalThis, "fetch");
     const { costUsd } = await recordUsage({
@@ -95,12 +81,23 @@ describe("live economics", () => {
     expect(row).toMatchObject({ feature: "live", latency_ms: 800 });
   });
 
-  it("makes a Langfuse client only with both keys", () => {
+  it("turns Langfuse on only with both keys, EU cloud by default", () => {
     vi.stubEnv("LANGFUSE_PUBLIC_KEY", "pk-lf-test");
     vi.stubEnv("LANGFUSE_SECRET_KEY", "");
-    expect(langfuse()).toBeNull();
+    vi.stubEnv("LANGFUSE_BASE_URL", "");
+    expect(isLangfuseConfigured()).toBe(false);
+    expect(langfuseBaseUrl()).toBe("https://cloud.langfuse.com");
     vi.stubEnv("LANGFUSE_SECRET_KEY", "sk-lf-test");
+    vi.stubEnv("LANGFUSE_BASE_URL", "https://us.cloud.langfuse.com");
     expect(isLangfuseConfigured()).toBe(true);
-    expect(langfuse()).not.toBeNull();
+    expect(langfuseBaseUrl()).toBe("https://us.cloud.langfuse.com");
+  });
+
+  it("gives every line of one broadcast the same trace", async () => {
+    const a = await traceParent("b-1");
+    expect(a.traceId).toMatch(/^[0-9a-f]{32}$/);
+    expect(a.spanId).toMatch(/^[0-9a-f]{16}$/);
+    expect(await traceParent("b-1")).toEqual(a);
+    expect((await traceParent("b-2")).traceId).not.toBe(a.traceId);
   });
 });

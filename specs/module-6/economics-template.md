@@ -2,7 +2,7 @@
 
 <!--
 Copy this file to ECONOMICS.md in the root of your repo, then fill it.
-Use your own numbers from Langfuse and the cost meter. Do not make up numbers.
+Use your own numbers from Langfuse. Do not make up numbers.
 Replace every ___ and every line in angle brackets < >.
 Short sentences are fine. A TA grades it (ECONOMICS, 10 points).
 -->
@@ -19,7 +19,7 @@ Game: `___` (red `___` vs blue `___`). Voice: `___`. Persona: `___`.
 | Cost per game (one 2-minute broadcast) | $___ | Langfuse: the trace's total cost |
 | Latency (update to first audio, average) | ___ ms | Langfuse: the generations' latency |
 | Audio seconds per game | ___ s | Langfuse metadata `audioSeconds` |
-| Cost per viewer-hour | $___ | Cost per game x (60 / game minutes), or the cost meter |
+| Cost per viewer-hour | $___ | Cost per game x (60 / game minutes) |
 
 Which part costs the most: text in, audio in, text out (thinking) or audio out?
 <one or two sentences, from the usage and cost details in Langfuse>

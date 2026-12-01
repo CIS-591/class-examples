@@ -3,7 +3,6 @@
 import { Volume2Icon, VolumeXIcon } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Captions } from "@/components/captions";
-import { CostMeter, type MeterLine } from "@/components/cost-meter";
 import { Button } from "@/components/ui/button";
 import { describeUpdate } from "@/lib/cast/describe";
 import {
@@ -15,7 +14,6 @@ import {
   summarizeSince,
 } from "@/lib/cast/events";
 import type { CommentaryLine, Game } from "@/lib/cast/types";
-import { liveCostUsd } from "@/lib/ai/pricing";
 import { PcmPlayer } from "@/lib/live/audio";
 import { ANSWER_TIMEOUT_MS, LEAD_MS, START_DELAY_MS } from "@/lib/live/config";
 import { type LiveSession, openLiveSession } from "@/lib/live/session";
@@ -77,7 +75,6 @@ export function LiveCommentator({
   const [status, setStatus] = useState<Status>({ kind: "ready" });
   const [lines, setLines] = useState<CommentaryLine[]>([]);
   const [muted, setMuted] = useState(false);
-  const [costs, setCosts] = useState<MeterLine[]>([]);
 
   // Everything the live callbacks need, kept outside React's render cycle.
   const live = useRef({
@@ -214,7 +211,7 @@ export function LiveCommentator({
     }
   }, []);
 
-  /** A line's usage came: log it, trace it, and add it to the cost meter. */
+  /** A line's usage came: log it and trace it (cost is seen in Langfuse). */
   const usageCame = useCallback(
     (usage: LineReport["usage"]) => {
       const l = live.current;
@@ -222,10 +219,6 @@ export function LiveCommentator({
       if (!sent) return;
       const now = performance.now();
       const { sentAt, firstAudioAt, ...line } = sent;
-      setCosts((old) => [
-        ...old,
-        { line: sent.line, costUsd: liveCostUsd(usage), sentAt, endedAt: now },
-      ]);
       void recordUsage({
         ...line,
         broadcastId: l.broadcastId,
@@ -413,7 +406,6 @@ export function LiveCommentator({
         </Button>
       </div>
       <Captions lines={lines} turn={turn} />
-      <CostMeter lines={costs} />
     </div>
   );
 }

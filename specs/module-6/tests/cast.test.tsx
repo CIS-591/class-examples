@@ -52,38 +52,45 @@ vi.mock("@/lib/live/usage", () => ({
 const realRecordUsage = async () =>
   (await vi.importActual<typeof import("@/lib/live/usage")>("@/lib/live/usage")).recordUsage;
 
-// Langfuse's SDK: records every trace and generation, sends nothing.
-type Body = Record<string, unknown> & { id?: string; traceId?: string };
-const lf = { clients: 0, traces: [] as Body[], generations: [] as Body[], flushes: 0 };
-vi.mock("langfuse", () => {
-  const observation = () => ({ end: () => {}, update: () => {} });
-  class Langfuse {
-    constructor() {
-      lf.clients++;
-    }
-    trace(body: Body = {}) {
-      lf.traces.push(body);
-      const trace = {
-        id: body.id,
-        generation: (g: Body) => (lf.generations.push({ ...g, traceId: body.id }), observation()),
-        span: () => ({ ...observation(), generation: trace.generation }),
-        event: () => observation(),
-        update: () => trace,
-        score: () => {},
-      };
-      return trace;
-    }
-    generation(g: Body) {
-      lf.generations.push(g);
-      return observation();
-    }
-    span = () => observation();
-    event = () => observation();
-    score = () => {};
-    flushAsync = async () => void lf.flushes++;
-    shutdownAsync = async () => void lf.flushes++;
-  }
-  return { Langfuse, default: Langfuse };
+// Langfuse's SDK (@langfuse/tracing): records every observation, sends
+// nothing. Each observation keeps its trace id (from parentSpanContext) and
+// the trace attributes (sessionId, traceName, ...) of propagateAttributes().
+type Body = Record<string, unknown> & { traceId?: string; trace?: Body };
+const lf = { generations: [] as Body[] };
+vi.mock("@langfuse/tracing", async () => {
+  const { AsyncLocalStorage } = await import("node:async_hooks");
+  const { createHash, randomUUID } = await import("node:crypto");
+  const traceAttributes = new AsyncLocalStorage<Body>();
+  type Opts = { asType?: string; startTime?: Date; parentSpanContext?: { traceId?: string } };
+  const observation = (name: string, attributes: Body = {}, opts: Opts = {}) => {
+    const body: Body = {
+      name,
+      type: opts.asType ?? "span",
+      ...attributes,
+      startTime: opts.startTime ?? new Date(),
+      traceId: opts.parentSpanContext?.traceId ?? randomUUID().replaceAll("-", ""),
+      trace: { ...traceAttributes.getStore() },
+    };
+    if (body.type === "generation") lf.generations.push(body);
+    const self = {
+      id: randomUUID(),
+      traceId: body.traceId,
+      update: (more: Body) => (Object.assign(body, more), self),
+      end: (endTime?: Date) => void (body.endTime ??= endTime ?? new Date()),
+      startObservation: (n: string, a?: Body, o?: Opts) =>
+        observation(n, a, { ...o, parentSpanContext: { traceId: body.traceId } }),
+    };
+    return self;
+  };
+  return {
+    startObservation: observation,
+    startActiveObservation: (name: string, fn: (o: unknown) => unknown, opts?: Opts) =>
+      fn(observation(name, {}, opts)),
+    propagateAttributes: <T,>(params: Body, fn: () => T): T =>
+      traceAttributes.run({ ...traceAttributes.getStore(), ...params }, fn),
+    createTraceId: async (seed?: string) =>
+      seed ? createHash("sha256").update(seed).digest("hex").slice(0, 32) : randomUUID().replaceAll("-", ""),
+  };
 });
 
 // The live session: records every update the page sends to the commentator.
@@ -115,7 +122,7 @@ beforeEach(() => {
   sent = [];
   live = null;
   tokenRequests.length = 0;
-  Object.assign(lf, { clients: 0, traces: [], generations: [], flushes: 0 });
+  lf.generations = [];
   audio.play.mockClear();
   audio.stop.mockClear();
   fakeStartLive.mockReset();
@@ -441,7 +448,7 @@ describe("Step 4: Langfuse", () => {
     vi.stubEnv("LANGFUSE_SECRET_KEY", "");
     const quiet = await recordUsage(lineReport("b-0", 1));
     expect(quiet.costUsd).toBeCloseTo(liveCostUsd(lineReport("b-0", 1).usage), 9);
-    expect(lf.traces.length + lf.generations.length, "nothing without keys").toBe(0);
+    expect(lf.generations, "nothing without keys").toHaveLength(0);
 
     vi.stubEnv("LANGFUSE_PUBLIC_KEY", "pk-lf-test");
     vi.stubEnv("LANGFUSE_SECRET_KEY", "sk-lf-test");
@@ -458,9 +465,8 @@ describe("Step 4: Langfuse", () => {
     expect(gens[0].traceId, "lines of one broadcast share a trace").toBeTruthy();
     expect(gens[1].traceId).toBe(gens[0].traceId);
     expect(gens[2].traceId, "a new broadcast is a new trace").not.toBe(gens[0].traceId);
-    const traceOf = (g: Body) => lf.traces.find((t) => t.id === g.traceId);
-    expect(traceOf(gens[0])?.sessionId, "the trace has a session id").toBeTruthy();
-    expect(traceOf(gens[2])?.sessionId).toBeTruthy();
+    expect(gens[0].trace?.sessionId, "the trace has a session id").toBeTruthy();
+    expect(gens[2].trace?.sessionId).toBeTruthy();
 
     const second = lineReport("b-1", 2);
     const g = gens[1] as Body & {

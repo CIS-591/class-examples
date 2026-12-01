@@ -1,9 +1,16 @@
-import { Langfuse } from "langfuse";
-
 // Langfuse: tracing for the live commentator's economics. Each commentator
 // line can go to Langfuse with its tokens, cost and time (Module 6, Step 4).
-// It is optional: without the keys, langfuse() returns null and nothing is
-// sent. The keys stay on the server.
+// It is optional: without the keys, nothing is sent and the app works.
+//
+// The same setup as Module 5 (cis591-class-examples): the Langfuse SDK sends
+// traces with OpenTelemetry. instrumentation.ts calls startLangfuse() once
+// when the server starts. traceLine() (lib/cast/trace.ts) makes observations
+// with startObservation() from "@langfuse/tracing". recordUsage() sends
+// them with flushLangfuse() after the reply, so the browser does not wait.
+// The keys stay on the server.
+import { LangfuseSpanProcessor } from "@langfuse/otel";
+import { createTraceId, type StartObservationOptions } from "@langfuse/tracing";
+import { NodeTracerProvider } from "@opentelemetry/sdk-trace-node";
 
 /** True when LANGFUSE_PUBLIC_KEY and LANGFUSE_SECRET_KEY are set. */
 export function isLangfuseConfigured(): boolean {
@@ -18,30 +25,44 @@ export function langfuseBaseUrl(): string {
   return process.env.LANGFUSE_BASE_URL?.trim() || "https://cloud.langfuse.com";
 }
 
-let client: { key: string; langfuse: Langfuse } | null = null;
+// One processor per server process. Next.js can load this file more than
+// once (instrumentation and each route), so it is kept on globalThis.
+const store = globalThis as typeof globalThis & {
+  __langfuseProcessor?: LangfuseSpanProcessor;
+};
 
-/**
- * The Langfuse client, or null without the keys. Example:
- *   const lf = langfuse();
- *   if (lf) lf.trace({ id, sessionId, name }).generation({ ... });
- * The app flushes (sends) after each line, so you do not have to.
- */
-export function langfuse(): Langfuse | null {
-  if (!isLangfuseConfigured()) return null;
-  const publicKey = process.env.LANGFUSE_PUBLIC_KEY!.trim();
-  const secretKey = process.env.LANGFUSE_SECRET_KEY!.trim();
-  const baseUrl = langfuseBaseUrl();
-  const key = `${publicKey}|${baseUrl}`;
-  if (client?.key !== key) {
-    client = {
-      key,
-      langfuse: new Langfuse({ publicKey, secretKey, baseUrl }),
-    };
-  }
-  return client.langfuse;
+/** Starts sending traces to Langfuse, once per process. Does nothing without keys. */
+export function startLangfuse(): void {
+  if (store.__langfuseProcessor || !isLangfuseConfigured()) return;
+  const processor = new LangfuseSpanProcessor({
+    publicKey: process.env.LANGFUSE_PUBLIC_KEY!.trim(),
+    secretKey: process.env.LANGFUSE_SECRET_KEY!.trim(),
+    baseUrl: langfuseBaseUrl(),
+  });
+  new NodeTracerProvider({ spanProcessors: [processor] }).register();
+  store.__langfuseProcessor = processor;
 }
 
 /** Sends what is waiting. Serverless functions can stop right after a reply. */
 export async function flushLangfuse(): Promise<void> {
-  await client?.langfuse.flushAsync();
+  await store.__langfuseProcessor?.forceFlush();
+}
+
+/**
+ * The parent for observations that belong to the trace with this id. Every
+ * call with the same id gives the same trace, so one broadcast is one trace
+ * even when its lines come in different requests. Example:
+ *   startObservation("commentary-line", { ... }, {
+ *     asType: "generation",
+ *     parentSpanContext: await traceParent(line.broadcastId),
+ *   });
+ */
+export async function traceParent(
+  id: string,
+): Promise<NonNullable<StartObservationOptions["parentSpanContext"]>> {
+  return {
+    traceId: await createTraceId(id),
+    spanId: (await createTraceId(`${id}/root`)).slice(0, 16),
+    traceFlags: 1, // sampled: send it
+  };
 }

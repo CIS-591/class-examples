@@ -27,10 +27,9 @@ As the **founder of Color Wars Cast**, I want **to see what each line, game and 
 | `lib/cast/describe.ts` | **Starter file.** `describeUpdate()` returns `""` until you write it |
 | `lib/cast/persona.ts` | **Starter file.** `COMMENTATOR_PERSONA` and `VOICE`, placeholders you replace |
 | `lib/ai/pricing.ts` | `LIVE_PRICING`: Google's list prices for `gemini-3.8-live`, text and audio, in and out. `liveTokens()` and `liveCost()` split one line's usage and cost |
-| `lib/live/usage.ts` | `recordUsage()`: a Server Action. The browser calls it after each line with the usage the Live API sent. It logs the line (`[ai_calls]`), calls your `traceLine()`, then sends (flushes) to Langfuse. Do not change this file |
+| `lib/live/usage.ts` | `recordUsage()`: a Server Action. The browser calls it after each line with the usage the Live API sent. It logs the line (`[ai_calls]`) and returns the cost. After the reply, it calls your `traceLine()` and sends (flushes) to Langfuse, so the browser never waits for Langfuse. Do not change this file |
 | `lib/live/report.ts` | `TracedLine`: everything about one line that `traceLine()` gets |
-| `lib/ai/langfuse.ts` | `langfuse()`: the Langfuse client, or `null` without the keys. Do not change this file |
-| `components/cost-meter.tsx` | The cost meter on the watch page: cost so far, cost per line, projected cost per 2-minute broadcast and per viewer-hour |
+| `lib/ai/langfuse.ts`, `instrumentation.ts` | The Langfuse setup, as in Module 5. `isLangfuseConfigured()` is false without the keys. `traceParent(id)` puts observations in the trace for that id. `instrumentation.ts` starts Langfuse when the server starts. Do not change these files |
 | `lib/cast/trace.ts` | **Starter file.** `traceLine()` does nothing until you write it |
 | `specs/module-6/economics-template.md` | **Template.** Copy it to `ECONOMICS.md` and fill it from your Langfuse numbers |
 
@@ -109,31 +108,31 @@ The app adds fixed rules after your persona: a pre-game intro and a wrap-up, two
 export async function traceLine(line: TracedLine): Promise<void>;
 ```
 
-After each commentator line, the browser calls `recordUsage()`. The server logs the line, then calls your `traceLine()` with everything about it. After your function, the app sends (flushes) to Langfuse. You do not call `flushAsync()`.
+After each commentator line, the browser calls `recordUsage()`. The server logs the line, then calls your `traceLine()` with everything about it. After your function, the app sends (flushes) to Langfuse. You do not flush.
 
-1. Get the client with `langfuse()` from `lib/ai/langfuse.ts`. If it is `null` (no keys), return and send nothing.
-2. **One trace per broadcast.** Call `lf.trace({ id: line.broadcastId, sessionId: line.broadcastId, name: "broadcast" })`. Langfuse joins calls with the same `id` into one trace, so you can call it for every line.
-3. **One generation per line.** On that trace, call `.generation({ ... })` with:
+Use the Langfuse SDK v4+ (`@langfuse/tracing`), the same as Module 5. It sends traces with OpenTelemetry. The old `langfuse` package (v3) does not work: Langfuse Cloud refuses its traces.
+
+1. If `isLangfuseConfigured()` from `lib/ai/langfuse.ts` is false (no keys), return and send nothing.
+2. **One trace per broadcast.** Get the trace with `await traceParent(line.broadcastId)` from `lib/ai/langfuse.ts`. It gives the same trace id for every line of a broadcast.
+3. **The trace's session and name.** Wrap step 4 in `propagateAttributes({ sessionId: line.broadcastId, traceName: "broadcast" }, () => { ... })` from `@langfuse/tracing`.
+4. **One generation per line.** Call `startObservation("commentary-line", { ... }, { asType: "generation", startTime: new Date(line.sentAt), parentSpanContext })` from `@langfuse/tracing`, with these fields. Then call `.end(new Date(line.endedAt))` on it:
 
 | Field | Value |
 |---|---|
-| `name` | `"commentary-line"` |
 | `model` | `line.model` |
 | `input`, `output` | `line.update` (what the commentator was told) and `line.transcript` (what it said) |
-| `startTime` | `new Date(line.sentAt)`: when the update was sent |
-| `completionStartTime` | `new Date(line.firstAudioAt)` when it is not `null`: the first audio. Langfuse shows the time between the two as the latency |
-| `endTime` | `new Date(line.endedAt)` |
+| `completionStartTime` | `new Date(line.firstAudioAt)` when it is not `null`: the first audio. Langfuse shows the time from `startTime` to it as the latency |
 | `usageDetails` | `line.tokens`: input, output and total tokens, and text and audio in and out |
 | `costDetails` | `line.cost`: input, output and total, in US dollars |
 | `metadata` | `{ gameId, line, energy, persona, voice }` from `line`. Add `latencyMs` and `audioSeconds` too |
 
-4. Never let tracing stop the commentator. `recordUsage()` already catches errors, so a Langfuse problem only prints a warning.
+5. Never let tracing stop the commentator. `recordUsage()` already catches errors, so a Langfuse problem only prints a warning.
 
 Add tests that fake Langfuse: no network, no keys.
 
 ### 4. The economics (`ECONOMICS.md`, graded by a TA)
 
-Copy `specs/module-6/economics-template.md` to `ECONOMICS.md` in the root of your repo. Fill it with **your own numbers from Langfuse** (and the cost meter). The TA checks that it has:
+Copy `specs/module-6/economics-template.md` to `ECONOMICS.md` in the root of your repo. Fill it with **your own numbers from Langfuse**. The watch page shows no cost: it is for viewers. The TA checks that it has:
 
 1. Your cost per line, per game (one broadcast) and per viewer-hour, with where each number came from.
 2. A comparison of **two voices or two personas** on the same game: which is cheaper, which is better, and is the better one worth its cost?
@@ -150,8 +149,7 @@ Play -> startLive() makes a token (server) -> the browser opens a live session
 line done -> summarizeSince(last update, now) -> describeUpdate() -> Gemini Live
           -> voice + captions -> line done -> ...
 last turn -> final -> postgameUpdate() -> wrap-up -> "That's the game"
-usage after each line -> cost meter (browser)
-                      -> recordUsage() (server) -> [ai_calls] log -> traceLine() -> Langfuse
+usage after each line -> recordUsage() (server) -> [ai_calls] log -> traceLine() -> Langfuse
 ```
 
 - **First Play** opens the session and sends the pre-game update. The board shows "Pre-game show" and waits at turn 0. When the intro is said, the board starts.
@@ -162,7 +160,7 @@ usage after each line -> cost meter (browser)
 - **Pause and jump** stop the voice at once. After a jump, the next update starts from the new turn.
 - **Mute** sets the volume to 0, stops the voice, and sends nothing until you unmute.
 - **No live voice** (no token, 429, a closed session): the page says why, and shows your updates as captions every few seconds instead.
-- **The cost meter** shows what the commentator costs at Google's list price after each line. It projects the cost per 2-minute broadcast and per viewer-hour from the pace so far. It shows `$0` until the Live API sends the first line's usage.
+- **No cost on the page.** The watch page is a broadcast for viewers, so it shows no cost. The cost of each line is in Langfuse and in the `[ai_calls]` log.
 - **Each line's usage** goes to `recordUsage()` on the server. It logs an `[ai_calls]` line and calls your `traceLine()`.
 
 ## Acceptance criteria
@@ -199,7 +197,7 @@ Each ID matches a test in `specs/module-6/tests/`. Run `npm run check` to see wh
 - No database, no login, no new pages.
 - No payments or billing. You propose a price in `ECONOMICS.md`. You do not charge anyone.
 - Use Langfuse for tracing. Do not add other monitoring tools.
-- Do not change `lib/cast/game.ts`, `lib/cast/events.ts`, `lib/live/`, `lib/ai/langfuse.ts`, `lib/ai/pricing.ts`, the player, the live commentator component, the cost meter, or the tests in `specs/*/tests/`.
+- Do not change `lib/cast/game.ts`, `lib/cast/events.ts`, `lib/live/`, `lib/ai/langfuse.ts`, `lib/ai/pricing.ts`, the player, the live commentator component, or the tests in `specs/*/tests/`.
 
 ## How it is graded
 

@@ -8,7 +8,7 @@ You do four parts:
 
 1. **The updates.** `describeUpdate()` turns each summary into a short plain-English update. It starts with an **energy tag**, like `[HUGE MOMENT, go wild]`, that tells the commentator how excited to be. It tells a story: the stakes, the swings, who is stalled. It changes its wording on each line.
 2. **The commentator.** Add a commentator: give it a personality and a voice. You write the personality yourself.
-3. **Langfuse.** A live voice costs money: each viewer opens their own live session, and Google charges for every token. You send each line to **Langfuse** with its tokens, cost and time. A **cost meter** on the watch page shows the same numbers as you watch.
+3. **Langfuse.** A live voice costs money: each viewer opens their own live session, and Google charges for every token. You send each line to **Langfuse** with its tokens, cost and time. The watch page shows no cost: it is for viewers. You read the cost in Langfuse.
 4. **The economics.** You fill `ECONOMICS.md` from your Langfuse numbers: what a line, a game and a viewer-hour cost, two voices or personas compared, a price and its gross margin, and one risk. Module 7 (pricing, unit economics, cost-to-serve) starts from these numbers.
 
 Why both captions and voice? They are the same words, but they work differently. Captions let you read at your own pace and look back. Voice lets you keep your eyes on the board while the action happens. At the end, you tell us which one helped you more.
@@ -99,7 +99,6 @@ Then try it:
 4. The board does not wait during play. It slows down ("Slow motion") for 3 seconds when something happens.
 5. Try Mute, pause and a jump with the slider. Each one stops the voice at once.
 6. The terminal shows an `[ai_calls]` line for the token (`"feature":"live-token"`) and one for each line the commentator says (`"feature":"live"`), with its cost and time.
-7. The **Cost meter** under the captions shows what the commentator costs so far. It updates after each line.
 
 ## Step 3: Add a commentator
 
@@ -134,18 +133,21 @@ specs/module-6/spec.md section 3 exactly. Show me your plan first, in plain
 English, and explain what a Langfuse trace, generation and session are.
 
 traceLine(line) gets one commentator line with its tokens, cost and timing.
-Get the client with langfuse() from lib/ai/langfuse.ts. If it is null (no
-keys), send nothing. Make one trace per broadcast: lf.trace with id and
-sessionId both line.broadcastId, and name "broadcast". On it, add one
-generation per line, named "commentary-line", with model line.model, input
-line.update, output line.transcript, startTime line.sentAt,
-completionStartTime line.firstAudioAt (when it is not null), endTime
-line.endedAt, usageDetails line.tokens, costDetails line.cost, and metadata
-gameId, line, energy, persona, voice, latencyMs and audioSeconds. Do not call
-flushAsync: the app does it.
+Use the Langfuse SDK in @langfuse/tracing (OpenTelemetry), not the old
+"langfuse" package. If isLangfuseConfigured() from lib/ai/langfuse.ts is
+false (no keys), send nothing. Make one trace per broadcast: get
+parentSpanContext with await traceParent(line.broadcastId) from
+lib/ai/langfuse.ts, and wrap the line in propagateAttributes with sessionId
+line.broadcastId and traceName "broadcast". In it, call startObservation
+named "commentary-line" with asType "generation", startTime line.sentAt and
+that parentSpanContext, with model line.model, input line.update, output
+line.transcript, completionStartTime line.firstAudioAt (when it is not
+null), usageDetails line.tokens, costDetails line.cost, and metadata gameId,
+line, energy, persona, voice, latencyMs and audioSeconds. End it at
+line.endedAt. Do not flush: the app does it after the reply.
 
-Do not change lib/live/, lib/ai/langfuse.ts, lib/ai/pricing.ts or
-components/. Add tests in tests/ that fake Langfuse, so they need no keys and
+Do not change lib/live/, lib/ai/langfuse.ts, instrumentation.ts,
+lib/ai/pricing.ts or components/. Add tests in tests/ that fake Langfuse, so they need no keys and
 no network. Then run npm run check, npm test, npm run lint, npm run typecheck
 and npm run format, fix anything that fails without touching specs/*/tests,
 and tell me the count. It should be 8 of 8. Commit and push to origin.
@@ -156,7 +158,7 @@ Then try it:
 1. Run `npm run dev`, open a game and watch it to the end with sound on.
 2. Open your Langfuse project > **Tracing**. You see one trace named `broadcast` for the game. Open it. Each line is a `commentary-line` generation with its tokens, cost and latency.
 3. Open **Sessions**. Each broadcast is one session.
-4. Compare the trace's total cost with the **Cost meter** on the page. They use the same prices, so they should be close.
+4. Check the trace's total cost. The `[ai_calls]` lines in the terminal use the same prices, so their sum should be close.
 
 ## Step 5: The economics
 
@@ -220,7 +222,7 @@ Your last commit before the deadline is graded. Tests run with your instructor's
 
 ## Rules
 
-- **Do not edit** `specs/*/tests`, `specs/*/rubric.md`, `lib/cast/game.ts`, `lib/cast/events.ts`, `lib/cast/data/`, `lib/live/`, `lib/ai/langfuse.ts`, `lib/ai/pricing.ts`, `components/board.tsx`, `components/player.tsx`, `components/live-commentator.tsx` or `components/cost-meter.tsx`.
+- **Do not edit** `specs/*/tests`, `specs/*/rubric.md`, `lib/cast/game.ts`, `lib/cast/events.ts`, `lib/cast/data/`, `lib/live/`, `lib/ai/langfuse.ts`, `lib/ai/pricing.ts`, `components/board.tsx`, `components/player.tsx`, or `components/live-commentator.tsx`.
 - **Never commit `.env.local` or paste keys into code.**
 - **Write the persona yourself.** Your agent may check it, not write it.
 - **Use your own numbers** in `ECONOMICS.md`. Your agent may do the arithmetic, not invent the numbers.
@@ -245,10 +247,11 @@ Your last commit before the deadline is graded. Tests run with your instructor's
 | AC-M6.5 fails | An update does not start with `ENERGY_TAGS[update.energy]`, misses a player's name, the swing number, or the score when `showScore` is true. Or the pre-game misses a record (like `14-0-1`), two lines in a row start the same way, it is longer than 60 words, or it says "wins", "won", "beats" or "final" before the last turn |
 | AC-M6.6 fails | `describeUpdate()` returns an empty update, so nothing is sent to the commentator and the board starts without the pre-game show |
 | AC-M6.7 fails | The persona still has "TODO", has fewer than 3 sentences, or `VOICE` is not one of `VOICES` |
-| AC-M6.8 fails | `traceLine()` sends no generation, the name is not `"commentary-line"`, or the lines of one broadcast are in different traces (use `line.broadcastId` as the trace id). Or the trace has no `sessionId`, or `usageDetails`, `costDetails`, the times or the metadata are missing |
+| AC-M6.8 fails | `traceLine()` sends no generation (`startObservation` with `asType: "generation"`), the name is not `"commentary-line"`, or the lines of one broadcast are in different traces (use `parentSpanContext: await traceParent(line.broadcastId)`). Or there is no `sessionId` (set it with `propagateAttributes`), or `usageDetails`, `costDetails`, the times or the metadata are missing |
 | No traces in Langfuse | Check the keys: all three are in `.env.local`, with no spaces or quotes, and you restarted `npm run dev`. Check the region: `LANGFUSE_BASE_URL` must be the one Langfuse shows next to your keys (EU `https://cloud.langfuse.com`, US `https://us.cloud.langfuse.com`). Check that you look at the same project the keys came from. Traces can take up to a minute to show. The terminal shows `[langfuse]` if a send failed |
+| Langfuse says `LANGFUSE_V3_API_REMOVED` (HTTP 410) | Your code uses the old `langfuse` package (v3). Langfuse Cloud no longer takes its traces. Use `startObservation` from `@langfuse/tracing`, as in spec section 3, and remove the `langfuse` package |
 | No traces from the Vercel site | Add the three Langfuse variables in Vercel > Project Settings > Environment Variables and redeploy |
-| The cost meter shows $0 | The Live API has not sent usage yet. Usage comes with the end of each line, a few seconds after the voice. If it stays $0, the session sent no usage metadata: check the `[ai_calls]` lines in the terminal. With `null` tokens, no usage came. Reload and play again |
+| A line's cost is $0 in Langfuse or the log | The Live API has not sent usage yet. Usage comes with the end of each line, a few seconds after the voice, so the newest line shows up a bit later. If it stays $0, the session sent no usage metadata: check the `[ai_calls]` lines in the terminal. With `null` tokens, no usage came. Reload and play again |
 | The cost in Langfuse is $0 or missing | `costDetails` must be `line.cost`. Langfuse does not know this model's price, so it uses the cost you send |
 | My cost is different from a classmate's | Input audio grows during a session, because the model hears its own past lines again. Longer games, more lines and a chattier persona cost more. That is a finding: write it in `ECONOMICS.md` |
 | The replay says "That game was not found" | The link has a wrong game id, so the app plays the first game. Go back to the home page and pick a game |

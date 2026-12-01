@@ -1,7 +1,7 @@
 # Color Wars Cast
 
 A CIS 591 class example. The app replays the class's 45 Color Wars games, between 10 bots named "Bot 1" to "Bot 10". A live AI commentator talks the whole game through, out loud and in captions. It opens with a pre-game show, tells the story of the game and closes with a wrap-up. It uses the Gemini Live API (model `gemini-3.8-live`) with a prebuilt voice the student picks, for example "Puck". It knows only the turns played so far, so it cannot spoil the result.
-A cost meter shows what the commentator costs, and each line can go to Langfuse with its tokens, cost and time. Students use these numbers for the cast's unit economics (`ECONOMICS.md`).
+Each line can go to Langfuse with its tokens, cost and time. The watch page shows no cost: it is for viewers. Students use these numbers for the cast's unit economics (`ECONOMICS.md`).
 
 **Start here:** [Module 6 instructions](specs/module-6/instructions.md).
 [`docs/architecture.md`](docs/architecture.md) shows how the parts fit together.
@@ -44,9 +44,10 @@ Put them in `.env.local` (never commit it) and in your Vercel project settings.
 ## What it costs
 
 - After each line, the Live API sends its usage: tokens in and out, text and audio. Prices are in `lib/ai/pricing.ts` (Google's list price for `gemini-3.8-live`).
-- The **Cost meter** on the watch page shows the cost so far, the cost per line, and a projection per 2-minute broadcast and per viewer-hour.
-- The browser sends each line's usage to `recordUsage()`, a Server Action. It logs an `[ai_calls]` line and calls `traceLine()` (`lib/cast/trace.ts`, the student's Step 4). That sends the line to Langfuse: one trace per broadcast, one `commentary-line` generation per line.
-- Each viewer opens their own live session, so the cost grows with viewers. A free Google key costs nothing. The meter shows what a paid key would cost.
+- The watch page shows no cost. The cost is in Langfuse and in the `[ai_calls]` log.
+- The browser sends each line's usage to `recordUsage()`, a Server Action. It logs an `[ai_calls]` line and returns the cost. After the reply (Next.js `after()`), it calls `traceLine()` (`lib/cast/trace.ts`, the student's Step 4) and flushes. That sends the line to Langfuse: one trace per broadcast, one `commentary-line` generation per line.
+- Langfuse uses the SDK v4+ (`@langfuse/tracing`, `@langfuse/otel`), as in Module 5. It sends traces with OpenTelemetry. `instrumentation.ts` starts it only when the keys are set. The old `langfuse` v3 package does not work: Langfuse Cloud refuses its traces (HTTP 410).
+- Each viewer opens their own live session, so the cost grows with viewers. A free Google key costs nothing. Langfuse shows what a paid key would cost.
 
 ## Commands
 

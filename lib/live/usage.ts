@@ -3,6 +3,9 @@
 // After each commentator line, the browser calls recordUsage() with the
 // usage the Live API sent. The server logs it ([ai_calls]) and hands it to
 // traceLine() for Langfuse. The Langfuse keys never leave the server.
+// Tracing runs after the reply (Next.js after()), so the browser never waits
+// for Langfuse.
+import { after } from "next/server";
 import { logLiveTurn } from "@/lib/ai/call";
 import { flushLangfuse } from "@/lib/ai/langfuse";
 import { LIVE_MODEL } from "@/lib/ai/models";
@@ -36,15 +39,29 @@ export async function recordUsage(
     tokens: liveTokens(usage),
     cost,
   };
-  try {
-    await traceLine(line);
-    await flushLangfuse();
-  } catch (error) {
-    // Tracing must never stop the commentator.
-    console.warn(
-      "[langfuse] could not send the line:",
-      error instanceof Error ? error.message : error,
-    );
-  }
+  await afterReply(async () => {
+    try {
+      await traceLine(line);
+      await flushLangfuse();
+    } catch (error) {
+      // Tracing must never stop the commentator.
+      console.warn(
+        "[langfuse] could not send the line:",
+        error instanceof Error ? error.message : error,
+      );
+    }
+  });
   return { costUsd: cost.total };
+}
+
+/**
+ * Runs `task` after the reply is sent. Outside a request (tests, scripts),
+ * after() is not available, so it runs now instead.
+ */
+async function afterReply(task: () => Promise<void>): Promise<void> {
+  try {
+    after(task);
+  } catch {
+    await task();
+  }
 }

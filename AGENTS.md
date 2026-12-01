@@ -28,9 +28,9 @@ The person who directs you is a business student, not a programmer. Most of them
 - All AI model calls go through `lib/ai/call.ts` (`callText` / `callObject` / `callStream`, and `createLiveToken` / `logLiveTurn` for the live commentator), so each call is logged. Never call a provider SDK directly. The one exception is `lib/live/session.ts`: the browser talks to the Gemini Live API there, with a short-lived token.
 - The Google key stays on the server. Only Server Actions (`"use server"`) and server components read it. Never send it to the browser. The browser gets only a one-use live token from `startLive()`.
 - A page that needs the key shows `<SetupRequired />` when the key is missing. It never crashes.
-- Use Langfuse for tracing and monitoring. Do not add other monitoring tools. The Langfuse keys are `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` and `LANGFUSE_BASE_URL` in `.env.local`. Get the client only with `langfuse()` from `lib/ai/langfuse.ts`. Without the keys it returns `null`, and the app must still work.
+- Use Langfuse for tracing and monitoring. Do not add other monitoring tools. The Langfuse keys are `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` and `LANGFUSE_BASE_URL` in `.env.local`. Use the Langfuse SDK v4+ (`startObservation` and `propagateAttributes` from `@langfuse/tracing`), never the old `langfuse` v3 package: Langfuse Cloud refuses its traces. `instrumentation.ts` starts Langfuse with `startLangfuse()` from `lib/ai/langfuse.ts`. Without the keys, `isLangfuseConfigured()` is false, nothing is sent, and the app must still work.
 - Prices live in `lib/ai/pricing.ts`. Do not guess a price in other files.
-- Do not change `lib/cast/game.ts`, `lib/cast/events.ts`, `lib/cast/data/`, `lib/live/`, `lib/ai/langfuse.ts`, `lib/ai/pricing.ts`, `components/board.tsx`, `components/player.tsx`, `components/live-commentator.tsx` or `components/cost-meter.tsx` unless the spec tells you to.
+- Do not change `lib/cast/game.ts`, `lib/cast/events.ts`, `lib/cast/data/`, `lib/live/`, `lib/ai/langfuse.ts`, `instrumentation.ts`, `lib/ai/pricing.ts`, `components/board.tsx`, `components/player.tsx` or `components/live-commentator.tsx` unless the spec tells you to.
 
 ## Never
 
