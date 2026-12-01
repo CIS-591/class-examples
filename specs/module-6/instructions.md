@@ -40,7 +40,7 @@ Open Claude Code in the folder where you keep your projects and paste this:
 ```
 Set up Module 6 of my CIS 591 project. Do these in order, and stop and tell me
 if a step fails:
-1. git clone --branch module-6 https://github.com/vaibav03/color-wars-cast.git color-wars-cast
+1. git clone --branch module-6 https://github.com/CIS-591/class-examples.git color-wars-cast
 2. Go into the color-wars-cast folder
 3. npm run start-module   (makes color-wars-cast on my own GitHub, public)
 4. npm ci
